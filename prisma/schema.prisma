@@ -1,0 +1,51 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["public", "auth"]
+}
+
+model User {
+  id                 String         @id @default(uuid()) @db.VarChar(36)
+  email              String         @unique
+  encrypted_password String
+  username           String
+  verified           Boolean        @default(false)
+  sessions           Session[]
+  verifications      Verification[]
+
+  @@schema("auth")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  user       User     @relation(fields: [user_id], references: [id])
+  user_id    String   @db.VarChar(36)
+  token      String
+  expires_at DateTime @default(dbgenerated("NOW() + interval '15 minutes'"))
+  used       Boolean  @default(false)
+
+  @@schema("auth")
+}
+
+model Session {
+  id                   String   @id @default(uuid()) @db.VarChar(36)
+  hashed_refresh_token String
+  issued_at            DateTime @default(now())
+  expires_at           DateTime @default(dbgenerated("NOW() + interval '30 days'"))
+  is_revoked           Boolean  @default(false)
+  replaced_by_id       String?  @db.VarChar(36)
+  user                 User     @relation(fields: [user_id], references: [id])
+  user_id              String   @db.VarChar(36)
+
+  @@schema("auth")
+}
